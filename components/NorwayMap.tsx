@@ -1,0 +1,668 @@
+"use client";
+
+import React, { useEffect, useRef } from "react";
+import * as maplibregl from "maplibre-gl";
+import { GIFT_CONFIG } from "@/lib/gift-config";
+import { getPointAtProgress, ParsedGpx, parseGpxXml } from "@/lib/gpx";
+import { TrailPhoto, TripOption, TRIPS } from "@/lib/trips";
+
+export type MapLayerMode = "satellite" | "topo";
+
+interface NorwayMapProps {
+  selectedTrip: TripOption | null;
+  mapLayer: MapLayerMode;
+  activePhotoId: string | null;
+  onSelectTrip: (trip: TripOption) => void;
+  onSelectPhoto: (photo: TrailPhoto) => void;
+  onGpxLoaded: (tripId: string, gpx: ParsedGpx) => void;
+}
+
+const OVERVIEW_CENTER_DESKTOP: [number, number] = [7.95, 60.45];
+const OVERVIEW_CENTER_MOBILE: [number, number] = [7.9, 60.35];
+
+function buildOverviewArcsGeoJson(): {
+  type: "FeatureCollection";
+  features: {
+    type: "Feature";
+    properties: { id: string; color: string };
+    geometry: { type: "LineString"; coordinates: [number, number][] };
+  }[];
+} {
+  const [rLon, rLat] = GIFT_CONFIG.departureCoords;
+  const features = TRIPS.map((trip) => {
+    const [tLon, tLat] = trip.pinCoords;
+    // Slight curved midpoint for visual elegance
+    const midLon = (rLon + tLon) / 2;
+    const midLat = (rLat + tLat) / 2 + 0.25;
+    const coords: [number, number][] = [];
+    const steps = 28;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const lon =
+        (1 - t) * (1 - t) * rLon +
+        2 * (1 - t) * t * midLon +
+        t * t * tLon;
+      const lat =
+        (1 - t) * (1 - t) * rLat +
+        2 * (1 - t) * t * midLat +
+        t * t * tLat;
+      coords.push([lon, lat]);
+    }
+    return {
+      type: "Feature" as const,
+      properties: { id: trip.id, color: trip.accentColor },
+      geometry: { type: "LineString" as const, coordinates: coords },
+    };
+  });
+  return { type: "FeatureCollection", features };
+}
+
+export function NorwayMap({
+  selectedTrip,
+  mapLayer,
+  activePhotoId,
+  onSelectTrip,
+  onSelectPhoto,
+  onGpxLoaded,
+}: NorwayMapProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const mapReadyRef = useRef(false);
+  const gpxCacheRef = useRef<Map<string, ParsedGpx>>(new Map());
+  const overviewMarkersRef = useRef<maplibregl.Marker[]>([]);
+  const tripMarkersRef = useRef<maplibregl.Marker[]>([]);
+  const photoMarkersMapRef = useRef<Map<string, { marker: maplibregl.Marker; coords: [number, number] }>>(
+    new Map()
+  );
+  const routeAnimFrameRef = useRef<number | null>(null);
+  const routeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Keep latest callbacks in refs to avoid re-initializing the map
+  const onSelectTripRef = useRef(onSelectTrip);
+  const onSelectPhotoRef = useRef(onSelectPhoto);
+  const onGpxLoadedRef = useRef(onGpxLoaded);
+  const mapLayerRef = useRef(mapLayer);
+  useEffect(() => {
+    onSelectTripRef.current = onSelectTrip;
+    onSelectPhotoRef.current = onSelectPhoto;
+    onGpxLoadedRef.current = onGpxLoaded;
+    mapLayerRef.current = mapLayer;
+  }, [onSelectTrip, onSelectPhoto, onGpxLoaded, mapLayer]);
+
+  const clearTripVisuals = (map: maplibregl.Map) => {
+    if (routeAnimFrameRef.current !== null) {
+      cancelAnimationFrame(routeAnimFrameRef.current);
+      routeAnimFrameRef.current = null;
+    }
+    if (routeTimeoutRef.current !== null) {
+      clearTimeout(routeTimeoutRef.current);
+      routeTimeoutRef.current = null;
+    }
+    tripMarkersRef.current.forEach((m) => m.remove());
+    tripMarkersRef.current = [];
+    photoMarkersMapRef.current.clear();
+
+    const routeSource = map.getSource("trip-route") as maplibregl.GeoJSONSource | undefined;
+    if (routeSource) {
+      routeSource.setData({ type: "FeatureCollection", features: [] });
+    }
+  };
+
+  const setOverviewVisibility = (map: maplibregl.Map, visible: boolean) => {
+    overviewMarkersRef.current.forEach((m) => {
+      const el = m.getElement();
+      el.style.opacity = visible ? "1" : "0";
+      el.style.pointerEvents = visible ? "auto" : "none";
+    });
+    if (map.getLayer("overview-arcs")) {
+      map.setLayoutProperty("overview-arcs", "visibility", visible ? "visible" : "none");
+    }
+  };
+
+  // Initialize MapLibre once
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+
+    // MapLibre GL v6 loads its module worker from a separate file; point it at our static public asset
+    maplibregl.setWorkerUrl(`${window.location.origin}/maplibre-gl-worker.mjs`);
+
+    const isMobile = window.innerWidth < 768;
+
+    const map = new maplibregl.Map({
+      container: containerRef.current,
+      center: isMobile ? OVERVIEW_CENTER_MOBILE : OVERVIEW_CENTER_DESKTOP,
+      zoom: isMobile ? 5.15 : 5.75,
+      pitch: 32,
+      bearing: -6,
+      maxPitch: 75,
+      attributionControl: false,
+      style: {
+        version: 8,
+        sources: {
+          satellite: {
+            type: "raster",
+            tiles: [
+              "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            ],
+            tileSize: 256,
+            maxzoom: 17,
+            attribution: "Esri World Imagery",
+          },
+          kartverket: {
+            type: "raster",
+            tiles: [
+              "https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png",
+            ],
+            tileSize: 256,
+            maxzoom: 18,
+            attribution: "© Kartverket",
+          },
+          "terrain-dem": {
+            type: "raster-dem",
+            tiles: [
+              "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+            ],
+            encoding: "terrarium",
+            tileSize: 256,
+            maxzoom: 15,
+          },
+        },
+        layers: [
+          {
+            id: "bg",
+            type: "background",
+            paint: { "background-color": "#060e1a" },
+          },
+          {
+            id: "satellite-layer",
+            type: "raster",
+            source: "satellite",
+            paint: {
+              "raster-saturation": -0.08,
+              "raster-contrast": 0.08,
+              "raster-brightness-max": 0.92,
+            },
+          },
+          {
+            id: "kartverket-layer",
+            type: "raster",
+            source: "kartverket",
+            layout: {
+              visibility: "none",
+            },
+            paint: {
+              "raster-saturation": -0.05,
+              "raster-contrast": 0.06,
+              "raster-brightness-max": 0.96,
+            },
+          },
+        ],
+        terrain: {
+          source: "terrain-dem",
+          exaggeration: 1.35,
+        },
+      },
+    });
+
+    map.addControl(
+      new maplibregl.AttributionControl({ compact: true }),
+      "bottom-right"
+    );
+
+    map.on("load", () => {
+      mapReadyRef.current = true;
+
+      // Apply initial/pending map layer selection
+      if (map.getLayer("satellite-layer")) {
+        map.setLayoutProperty(
+          "satellite-layer",
+          "visibility",
+          mapLayerRef.current === "satellite" ? "visible" : "none"
+        );
+      }
+      if (map.getLayer("kartverket-layer")) {
+        map.setLayoutProperty(
+          "kartverket-layer",
+          "visibility",
+          mapLayerRef.current === "topo" ? "visible" : "none"
+        );
+      }
+
+      // Subtle dark fjord vignette tint over map when in overview
+      map.addSource("overview-arcs", {
+        type: "geojson",
+        data: buildOverviewArcsGeoJson(),
+      });
+
+      map.addLayer({
+        id: "overview-arcs",
+        type: "line",
+        source: "overview-arcs",
+        paint: {
+          "line-color": ["get", "color"],
+          "line-width": 2,
+          "line-opacity": 0.52,
+          "line-dasharray": [2, 3],
+        },
+      });
+
+      // Trip GPX route source & glowing layers
+      map.addSource("trip-route", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+
+      map.addLayer({
+        id: "trip-route-glow",
+        type: "line",
+        source: "trip-route",
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": "#38bdf8",
+          "line-width": 10,
+          "line-blur": 4,
+          "line-opacity": 0.24,
+        },
+      });
+
+      map.addLayer({
+        id: "trip-route-casing",
+        type: "line",
+        source: "trip-route",
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": "#ffffff",
+          "line-width": 5,
+          "line-opacity": 0.96,
+        },
+      });
+
+      map.addLayer({
+        id: "trip-route-core",
+        type: "line",
+        source: "trip-route",
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": "#38bdf8",
+          "line-width": 3,
+          "line-opacity": 1,
+        },
+      });
+
+      // Home marker for Revetal
+      const homeEl = document.createElement("div");
+      homeEl.className = "transition-opacity duration-300 select-none";
+      homeEl.innerHTML = `
+        <div class="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-amber-100 border border-amber-200/40 bg-[#060e1a]/85 shadow-md">
+          <span class="h-2 w-2 rounded-full bg-amber-300"></span>
+          <span>Revetal</span>
+        </div>
+      `;
+      const homeMarker = new maplibregl.Marker({ element: homeEl, anchor: "center" })
+        .setLngLat(GIFT_CONFIG.departureCoords)
+        .addTo(map);
+      overviewMarkersRef.current.push(homeMarker);
+
+      // Overview mountain pins
+      TRIPS.forEach((trip) => {
+        const pinEl = document.createElement("button");
+        pinEl.type = "button";
+        pinEl.className =
+          "group flex items-center gap-2 rounded-full px-2.5 py-1.5 text-left text-xs font-semibold text-white border border-white/35 bg-[#060e1a]/82 shadow-md hover:scale-105 hover:bg-[#0c1a2e] transition-transform duration-200 cursor-pointer";
+        pinEl.innerHTML = `
+          <span class="h-2.5 w-2.5 shrink-0 rounded-full border border-white/90" style="background:${trip.accentColor}"></span>
+          <span class="whitespace-nowrap">${trip.name}</span>
+        `;
+        pinEl.addEventListener("click", (e) => {
+          e.stopPropagation();
+          onSelectTripRef.current(trip);
+        });
+        const marker = new maplibregl.Marker({ element: pinEl, anchor: "center" })
+          .setLngLat(trip.pinCoords)
+          .addTo(map);
+        overviewMarkersRef.current.push(marker);
+      });
+    });
+
+    mapRef.current = map;
+
+    return () => {
+      clearTripVisuals(map);
+      overviewMarkersRef.current.forEach((m) => m.remove());
+      overviewMarkersRef.current = [];
+      map.remove();
+      mapRef.current = null;
+      mapReadyRef.current = false;
+    };
+  }, []);
+
+  // Switch between Satellite and Norwegian Kartverket Topo seamlessly
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReadyRef.current) return;
+    const applyLayer = () => {
+      if (map.getLayer("satellite-layer")) {
+        map.setLayoutProperty(
+          "satellite-layer",
+          "visibility",
+          mapLayer === "satellite" ? "visible" : "none"
+        );
+      }
+      if (map.getLayer("kartverket-layer")) {
+        map.setLayoutProperty(
+          "kartverket-layer",
+          "visibility",
+          mapLayer === "topo" ? "visible" : "none"
+        );
+      }
+    };
+    if (map.isStyleLoaded()) {
+      applyLayer();
+    } else {
+      map.once("styledata", applyLayer);
+    }
+  }, [mapLayer]);
+
+  // Handle selected trip zoom-in, GPX animated highlight, and hovering trail photos
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    let cancelled = false;
+
+    const runTripAnimation = async () => {
+      if (!mapReadyRef.current) {
+        await new Promise<void>((resolve) => {
+          map.once("load", () => resolve());
+        });
+      }
+      if (cancelled) return;
+
+      clearTripVisuals(map);
+
+      const prefersReducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      if (!selectedTrip) {
+        setOverviewVisibility(map, true);
+        const isMobile = window.innerWidth < 768;
+        map.flyTo({
+          center: isMobile ? OVERVIEW_CENTER_MOBILE : OVERVIEW_CENTER_DESKTOP,
+          zoom: isMobile ? 5.15 : 5.75,
+          pitch: 32,
+          bearing: -6,
+          duration: prefersReducedMotion ? 0 : 1650,
+          essential: true,
+        });
+        return;
+      }
+
+      setOverviewVisibility(map, false);
+
+      // Update route colors to match trip accent
+      if (map.getLayer("trip-route-glow")) {
+        map.setPaintProperty("trip-route-glow", "line-color", selectedTrip.accentColor);
+      }
+      if (map.getLayer("trip-route-core")) {
+        map.setPaintProperty("trip-route-core", "line-color", selectedTrip.accentColor);
+      }
+
+      // Fetch & parse real public UT.no GPX data
+      let parsed = gpxCacheRef.current.get(selectedTrip.id);
+      if (!parsed) {
+        try {
+          const res = await fetch(selectedTrip.gpxPath);
+          const xmlText = await res.text();
+          parsed = parseGpxXml(xmlText);
+          gpxCacheRef.current.set(selectedTrip.id, parsed);
+        } catch (err) {
+          console.error("Failed to load GPX:", err);
+          return;
+        }
+      }
+
+      if (cancelled || !parsed || parsed.coordinates.length < 2) return;
+      onGpxLoadedRef.current(selectedTrip.id, parsed);
+
+      const isMobile = window.innerWidth < 768;
+
+      // Cinematic 3D zoom-in directly to the GPX trail bounds
+      map.fitBounds(parsed.bounds, {
+        pitch: selectedTrip.camera.pitch,
+        bearing: selectedTrip.camera.bearing,
+        padding: isMobile
+          ? { top: 108, bottom: 260, left: 48, right: 48 }
+          : { top: 110, bottom: 130, left: 420, right: 110 },
+        duration: prefersReducedMotion ? 0 : 1900,
+        maxZoom: 14.3,
+        essential: true,
+      });
+
+      // Place Start & Summit/End markers
+      const startPt = parsed.points[0];
+      const endPt = parsed.points[parsed.points.length - 1];
+
+      const createEndpointBadge = (label: string, color: string, isSummit: boolean) => {
+        const el = document.createElement("div");
+        el.className = "pointer-events-none select-none";
+        el.style.opacity = "0";
+        el.style.transition = "opacity 350ms ease, transform 350ms cubic-bezier(0.22,1,0.36,1)";
+        el.style.transform = "scale(0.88)";
+        el.innerHTML = `
+          <div class="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-white border border-white/35 bg-[#060e1a]/88 shadow-lg">
+            <span class="h-2.5 w-2.5 rounded-full border border-white/90" style="background:${color}"></span>
+            <span>${label}${isSummit ? ` · ${Math.round(endPt.ele)} moh.` : ""}</span>
+          </div>
+        `;
+        return el;
+      };
+
+      const startEl = createEndpointBadge("Start", "#f8fafc", false);
+      const endEl = createEndpointBadge(
+        selectedTrip.routeType === "Fra A til B" ? "Mål" : "Topp / Mål",
+        selectedTrip.accentColor,
+        selectedTrip.routeType !== "Fra A til B"
+      );
+
+      const startMarker = new maplibregl.Marker({ element: startEl, anchor: "bottom" })
+        .setLngLat([startPt.lon, startPt.lat])
+        .addTo(map);
+      const endMarker = new maplibregl.Marker({ element: endEl, anchor: "bottom" })
+        .setLngLat([endPt.lon, endPt.lat])
+        .addTo(map);
+      tripMarkersRef.current.push(startMarker, endMarker);
+
+      // Prepare hovering trail photo markers along the GPX path
+      const photoMarkerReveals: { progress: number; reveal: () => void; revealed: boolean }[] = [];
+
+      selectedTrip.photos.forEach((photo, idx) => {
+        const pt = getPointAtProgress(parsed!, photo.routeProgress);
+        const wrapper = document.createElement("button");
+        wrapper.type = "button";
+        wrapper.className =
+          "group relative flex flex-col items-center cursor-pointer focus:outline-none";
+        wrapper.style.opacity = "0";
+        wrapper.style.transform = "scale(0.85) translateY(8px)";
+        wrapper.style.transition =
+          "opacity 360ms cubic-bezier(0.22,1,0.36,1), transform 360ms cubic-bezier(0.22,1,0.36,1)";
+        wrapper.style.zIndex = String(10 + idx);
+
+        const sizeClass = isMobile ? "w-[74px]" : "w-[116px]";
+        const imgHeightClass = isMobile ? "h-[52px]" : "h-[74px]";
+
+        wrapper.innerHTML = `
+          <div class="relative flex flex-col items-center">
+            <div class="${sizeClass} rounded-xl p-1 border border-white/50 bg-[#060e1a]/82 shadow-[0_10px_26px_rgba(0,0,0,0.6)] transition-transform duration-200 group-hover:-translate-y-1 group-hover:scale-105 group-hover:border-white/90">
+              <div class="relative ${imgHeightClass} w-full overflow-hidden rounded-lg bg-slate-900">
+                <img src="${photo.thumbUrl}" alt="${photo.locationLabel}" class="h-full w-full object-cover" loading="eager" />
+                <div class="absolute inset-0 bg-gradient-to-t from-[#060e1a]/75 via-transparent to-transparent"></div>
+                <span class="absolute bottom-1 left-1.5 right-1.5 truncate text-[10px] font-semibold text-white">${photo.locationLabel}</span>
+              </div>
+            </div>
+            <div class="h-3.5 w-[1.5px] bg-white/75"></div>
+            <span class="h-2.5 w-2.5 -mt-0.5 rounded-full border-2 border-white" style="background:${selectedTrip.accentColor}"></span>
+          </div>
+        `;
+
+        wrapper.addEventListener("mouseenter", () => {
+          wrapper.style.zIndex = "50";
+        });
+        wrapper.addEventListener("mouseleave", () => {
+          wrapper.style.zIndex = String(10 + idx);
+        });
+        wrapper.addEventListener("click", (e) => {
+          e.stopPropagation();
+          onSelectPhotoRef.current(photo);
+        });
+
+        const marker = new maplibregl.Marker({
+          element: wrapper,
+          anchor: "bottom",
+          offset: isMobile ? [0, -4] : photo.offset ?? [0, -6],
+        })
+          .setLngLat([pt.lon, pt.lat])
+          .addTo(map);
+
+        tripMarkersRef.current.push(marker);
+        photoMarkersMapRef.current.set(photo.id, {
+          marker,
+          coords: [pt.lon, pt.lat],
+        });
+
+        photoMarkerReveals.push({
+          progress: photo.routeProgress,
+          revealed: false,
+          reveal: () => {
+            wrapper.style.opacity = "1";
+            wrapper.style.transform = "scale(1) translateY(0)";
+          },
+        });
+      });
+
+      const revealFullRouteImmediately = () => {
+        startEl.style.opacity = "1";
+        startEl.style.transform = "scale(1)";
+        endEl.style.opacity = "1";
+        endEl.style.transform = "scale(1)";
+        const src = map.getSource("trip-route") as maplibregl.GeoJSONSource | undefined;
+        if (src) {
+          src.setData({
+            type: "Feature",
+            properties: {},
+            geometry: {
+              type: "LineString",
+              coordinates: parsed!.coordinates,
+            },
+          });
+        }
+        photoMarkerReveals.forEach((item) => {
+          item.revealed = true;
+          item.reveal();
+        });
+      };
+
+      if (prefersReducedMotion) {
+        revealFullRouteImmediately();
+        return;
+      }
+
+      // Begin progressive GPX route draw shortly after the camera starts diving in
+      routeTimeoutRef.current = setTimeout(() => {
+        if (cancelled) return;
+        startEl.style.opacity = "1";
+        startEl.style.transform = "scale(1)";
+
+        const coords = parsed!.coordinates;
+        const drawDuration = 1650;
+        const startTime = performance.now();
+
+        const step = (now: number) => {
+          if (cancelled) return;
+          const rawT = Math.min(1, (now - startTime) / drawDuration);
+          // Smooth ease-out-cubic progression
+          const eased = 1 - Math.pow(1 - rawT, 2.4);
+          const count = Math.max(2, Math.round(eased * coords.length));
+          const slice = coords.slice(0, count);
+
+          const src = map.getSource("trip-route") as maplibregl.GeoJSONSource | undefined;
+          if (src) {
+            src.setData({
+              type: "Feature",
+              properties: {},
+              geometry: {
+                type: "LineString",
+                coordinates: slice,
+              },
+            });
+          }
+
+          // Pop in hovering trail photos right as the GPX line reaches them
+          photoMarkerReveals.forEach((item) => {
+            if (!item.revealed && eased >= Math.max(0.08, item.progress - 0.05)) {
+              item.revealed = true;
+              item.reveal();
+            }
+          });
+
+          if (rawT < 1) {
+            routeAnimFrameRef.current = requestAnimationFrame(step);
+          } else {
+            endEl.style.opacity = "1";
+            endEl.style.transform = "scale(1)";
+            photoMarkerReveals.forEach((item) => {
+              if (!item.revealed) {
+                item.revealed = true;
+                item.reveal();
+              }
+            });
+          }
+        };
+
+        routeAnimFrameRef.current = requestAnimationFrame(step);
+      }, 650);
+    };
+
+    runTripAnimation();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedTrip]);
+
+  // Gently pan toward active photo when selected from the strip or lightbox
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !activePhotoId || !selectedTrip) return;
+    const entry = photoMarkersMapRef.current.get(activePhotoId);
+    if (!entry) return;
+    map.easeTo({
+      center: entry.coords,
+      duration: 900,
+      essential: true,
+    });
+  }, [activePhotoId, selectedTrip]);
+
+  return (
+    <div className="fixed inset-0 z-0 h-full w-full overflow-hidden bg-[#060e1a]">
+      <div ref={containerRef} className="h-full w-full" />
+      {/* Subtle atmospheric gradient overlay for contrast & Nordic fjord depth */}
+      <div
+        className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
+          selectedTrip
+            ? "bg-gradient-to-b from-[#060e1a]/50 via-transparent to-[#060e1a]/70 opacity-75"
+            : "bg-gradient-to-b from-[#060e1a]/65 via-[#060e1a]/30 to-[#060e1a]/82 opacity-100"
+        }`}
+      />
+    </div>
+  );
+}

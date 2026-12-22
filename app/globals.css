@@ -1,26 +1,132 @@
 @import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #060e1a;
+  --foreground: #f4f8fc;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  background: #060e1a;
+  color: #f4f8fc;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* =========================================================
+   SIMPLE FROSTED GLASS (GPU backdrop-filter, zero shaders)
+   ========================================================= */
+
+.frosted-glass {
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 16px 40px -12px rgba(2, 8, 20, 0.6);
+}
+
+.frosted-glass-dark {
+  background: rgba(8, 17, 32, 0.62);
+}
+
+.frosted-glass-pill {
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  background: rgba(10, 21, 39, 0.64);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 10px 26px -8px rgba(2, 8, 20, 0.55);
+}
+
+.frosted-glass-light {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.frosted-glass-interactive {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.frosted-glass-interactive:hover {
+  background: rgba(13, 27, 49, 0.74);
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.frosted-glass-interactive:active {
+  transform: scale(0.99);
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* MapLibre clean overrides */
+.maplibregl-ctrl-attrib {
+  background: rgba(6, 14, 26, 0.72) !important;
+  color: rgba(241, 245, 249, 0.88) !important;
+  border-radius: 8px 0 0 0;
+  font-size: 11px !important;
+  padding: 2px 7px !important;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: #e0f2fe !important;
+}
+
+.maplibregl-canvas {
+  outline: none;
+}
+
+/* Hide scrollbars cleanly in horizontal strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Print styles for /qr printable Christmas card */
+@media print {
+  @page {
+    size: auto;
+    margin: 10mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-card-shadow {
+    box-shadow: none !important;
+  }
 }
