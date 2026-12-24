@@ -4,12 +4,21 @@ import React, { useEffect, useRef } from "react";
 import * as maplibregl from "maplibre-gl";
 import { GIFT_CONFIG } from "@/lib/gift-config";
 import { getPointAtProgress, ParsedGpx, parseGpxXml } from "@/lib/gpx";
+import {
+  compute3DCameraForTrail,
+  computeRefinedCameraFromScreenBounds,
+  getTripSafePadding,
+  sampleTrailPointsForBounds,
+  TERRAIN_EXAGGERATION,
+  ZERO_PADDING,
+} from "@/lib/map-camera";
 import { TrailPhoto, TripOption, TRIPS } from "@/lib/trips";
 
 export type MapLayerMode = "satellite" | "topo";
 
 interface NorwayMapProps {
   selectedTrip: TripOption | null;
+  isIntro?: boolean;
   mapLayer: MapLayerMode;
   activePhotoId: string | null;
   onSelectTrip: (trip: TripOption) => void;
@@ -59,6 +68,7 @@ function buildOverviewArcsGeoJson(): {
 
 export function NorwayMap({
   selectedTrip,
+  isIntro = false,
   mapLayer,
   activePhotoId,
   onSelectTrip,
@@ -68,6 +78,9 @@ export function NorwayMap({
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const mapReadyRef = useRef(false);
+  const lastCameraModeRef = useRef<"intro" | "overview" | "trip">(
+    selectedTrip ? "trip" : isIntro ? "intro" : "overview"
+  );
   const gpxCacheRef = useRef<Map<string, ParsedGpx>>(new Map());
   const overviewMarkersRef = useRef<maplibregl.Marker[]>([]);
   const tripMarkersRef = useRef<maplibregl.Marker[]>([]);
@@ -76,18 +89,23 @@ export function NorwayMap({
   );
   const routeAnimFrameRef = useRef<number | null>(null);
   const routeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const userInteractedRef = useRef(false);
 
-  // Keep latest callbacks in refs to avoid re-initializing the map
+  // Keep latest callbacks and mode flags in refs to avoid re-initializing the map
   const onSelectTripRef = useRef(onSelectTrip);
   const onSelectPhotoRef = useRef(onSelectPhoto);
   const onGpxLoadedRef = useRef(onGpxLoaded);
   const mapLayerRef = useRef(mapLayer);
+  const isIntroRef = useRef(isIntro);
+  const selectedTripRef = useRef(selectedTrip);
   useEffect(() => {
     onSelectTripRef.current = onSelectTrip;
     onSelectPhotoRef.current = onSelectPhoto;
     onGpxLoadedRef.current = onGpxLoaded;
     mapLayerRef.current = mapLayer;
-  }, [onSelectTrip, onSelectPhoto, onGpxLoaded, mapLayer]);
+    isIntroRef.current = isIntro;
+    selectedTripRef.current = selectedTrip;
+  }, [onSelectTrip, onSelectPhoto, onGpxLoaded, mapLayer, isIntro, selectedTrip]);
 
   const clearTripVisuals = (map: maplibregl.Map) => {
     if (routeAnimFrameRef.current !== null) {
@@ -131,9 +149,15 @@ export function NorwayMap({
     const map = new maplibregl.Map({
       container: containerRef.current,
       center: isMobile ? OVERVIEW_CENTER_MOBILE : OVERVIEW_CENTER_DESKTOP,
-      zoom: isMobile ? 5.15 : 5.75,
-      pitch: 32,
-      bearing: -6,
+      zoom: isIntroRef.current
+        ? isMobile
+          ? 4.55
+          : 5.0
+        : isMobile
+          ? 5.15
+          : 5.75,
+      pitch: isIntroRef.current ? 18 : 32,
+      bearing: isIntroRef.current ? -14 : -6,
       maxPitch: 75,
       attributionControl: false,
       style: {
@@ -199,7 +223,7 @@ export function NorwayMap({
         ],
         terrain: {
           source: "terrain-dem",
-          exaggeration: 1.35,
+          exaggeration: TERRAIN_EXAGGERATION,
         },
       },
     });
@@ -208,6 +232,57 @@ export function NorwayMap({
       new maplibregl.AttributionControl({ compact: true }),
       "bottom-right"
     );
+
+    const markUserInteraction = (e?: { originalEvent?: unknown }) => {
+      if (!e || e.originalEvent) {
+        userInteractedRef.current = true;
+      }
+    };
+    map.on("dragstart", markUserInteraction);
+    map.on("wheel", markUserInteraction);
+    map.on("touchstart", markUserInteraction);
+    map.on("zoomstart", markUserInteraction);
+    map.on("rotatestart", markUserInteraction);
+    map.on("pitchstart", markUserInteraction);
+
+    let resizeTimeout: ReturnType<typeof setTimeout> | null = null;
+    const handleResize = () => {
+      if (resizeTimeout) clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(() => {
+        if (!mapReadyRef.current) return;
+        const activeTrip = selectedTripRef.current;
+        if (!activeTrip) {
+          map.setPadding(ZERO_PADDING);
+          return;
+        }
+        const w = map.getContainer().clientWidth || window.innerWidth;
+        const h = map.getContainer().clientHeight || window.innerHeight;
+        const nextPadding = getTripSafePadding(w, h);
+        const cached = gpxCacheRef.current.get(activeTrip.id);
+        if (!userInteractedRef.current && cached && cached.points.length >= 2) {
+          const fitted = compute3DCameraForTrail(cached.points, {
+            pitch: activeTrip.camera.pitch,
+            bearing: activeTrip.camera.bearing,
+            width: w,
+            height: h,
+            padding: nextPadding,
+            maxZoom: 14.3,
+          });
+          map.easeTo({
+            center: fitted.center,
+            zoom: fitted.zoom,
+            pitch: activeTrip.camera.pitch,
+            bearing: activeTrip.camera.bearing,
+            padding: nextPadding,
+            duration: 300,
+            essential: true,
+          });
+        } else {
+          map.setPadding(nextPadding);
+        }
+      }, 150);
+    };
+    window.addEventListener("resize", handleResize);
 
     map.on("load", () => {
       mapReadyRef.current = true;
@@ -331,11 +406,16 @@ export function NorwayMap({
           .addTo(map);
         overviewMarkersRef.current.push(marker);
       });
+
+      // Respect initial view mode (hide overview pins & arcs during intro or trip detail)
+      setOverviewVisibility(map, !isIntroRef.current && !selectedTripRef.current);
     });
 
     mapRef.current = map;
 
     return () => {
+      window.removeEventListener("resize", handleResize);
+      if (resizeTimeout) clearTimeout(resizeTimeout);
       clearTripVisuals(map);
       overviewMarkersRef.current.forEach((m) => m.remove());
       overviewMarkersRef.current = [];
@@ -378,6 +458,7 @@ export function NorwayMap({
     if (!map) return;
 
     let cancelled = false;
+    let cleanupFitListener: (() => void) | null = null;
 
     const runTripAnimation = async () => {
       if (!mapReadyRef.current) {
@@ -394,19 +475,33 @@ export function NorwayMap({
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       if (!selectedTrip) {
-        setOverviewVisibility(map, true);
+        const targetMode = isIntro ? "intro" : "overview";
+        setOverviewVisibility(map, !isIntro);
+        if (lastCameraModeRef.current === targetMode) {
+          return;
+        }
+        lastCameraModeRef.current = targetMode;
         const isMobile = window.innerWidth < 768;
         map.flyTo({
           center: isMobile ? OVERVIEW_CENTER_MOBILE : OVERVIEW_CENTER_DESKTOP,
-          zoom: isMobile ? 5.15 : 5.75,
-          pitch: 32,
-          bearing: -6,
-          duration: prefersReducedMotion ? 0 : 1650,
+          zoom: isIntro
+            ? isMobile
+              ? 4.55
+              : 5.0
+            : isMobile
+              ? 5.15
+              : 5.75,
+          pitch: isIntro ? 18 : 32,
+          bearing: isIntro ? -14 : -6,
+          padding: ZERO_PADDING,
+          duration: prefersReducedMotion ? 0 : 1450,
           essential: true,
         });
         return;
       }
 
+      lastCameraModeRef.current = "trip";
+      userInteractedRef.current = false;
       setOverviewVisibility(map, false);
 
       // Update route colors to match trip accent
@@ -434,19 +529,110 @@ export function NorwayMap({
       if (cancelled || !parsed || parsed.coordinates.length < 2) return;
       onGpxLoadedRef.current(selectedTrip.id, parsed);
 
-      const isMobile = window.innerWidth < 768;
+      const width = map.getContainer().clientWidth || window.innerWidth;
+      const height = map.getContainer().clientHeight || window.innerHeight;
+      const isMobile = width < 768;
+      const safePadding = getTripSafePadding(width, height);
 
-      // Cinematic 3D zoom-in directly to the GPX trail bounds
-      map.fitBounds(parsed.bounds, {
+      // Solve 3D perspective camera (accounting for terrain elevation, pitch, bearing, and HUD padding)
+      const cameraTarget = compute3DCameraForTrail(parsed.points, {
         pitch: selectedTrip.camera.pitch,
         bearing: selectedTrip.camera.bearing,
-        padding: isMobile
-          ? { top: 108, bottom: 260, left: 48, right: 48 }
-          : { top: 110, bottom: 130, left: 420, right: 110 },
-        duration: prefersReducedMotion ? 0 : 1900,
+        width,
+        height,
+        padding: safePadding,
         maxZoom: 14.3,
+      });
+
+      map.flyTo({
+        center: cameraTarget.center,
+        zoom: cameraTarget.zoom,
+        pitch: selectedTrip.camera.pitch,
+        bearing: selectedTrip.camera.bearing,
+        padding: safePadding,
+        duration: prefersReducedMotion ? 0 : 1900,
         essential: true,
       });
+
+      // After flight settles and live 3D DEM tiles load, verify every GPX point is inside the safe viewport
+      const sampledPoints = sampleTrailPointsForBounds(parsed.points, 80);
+      let refinementAttempts = 0;
+
+      const onIdleVerifyFit = () => {
+        if (cancelled || userInteractedRef.current || refinementAttempts >= 3) {
+          map.off("idle", onIdleVerifyFit);
+          return;
+        }
+
+        const liveWidth = map.getContainer().clientWidth || window.innerWidth;
+        const liveHeight = map.getContainer().clientHeight || window.innerHeight;
+        const livePadding = getTripSafePadding(liveWidth, liveHeight);
+
+        let minX = Infinity;
+        let maxX = -Infinity;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        let invalidProjection = false;
+
+        for (const pt of sampledPoints) {
+          const projected = map.project([pt.lon, pt.lat]);
+          if (
+            !Number.isFinite(projected.x) ||
+            !Number.isFinite(projected.y)
+          ) {
+            invalidProjection = true;
+            break;
+          }
+          if (projected.x < minX) minX = projected.x;
+          if (projected.x > maxX) maxX = projected.x;
+          if (projected.y < minY) minY = projected.y;
+          if (projected.y > maxY) maxY = projected.y;
+        }
+
+        if (invalidProjection) {
+          refinementAttempts += 1;
+          map.easeTo({
+            zoom: Math.max(4, map.getZoom() - 0.8),
+            padding: livePadding,
+            duration: prefersReducedMotion ? 0 : 420,
+            essential: true,
+          });
+          return;
+        }
+
+        const currentCenter = map.getCenter();
+        const refined = computeRefinedCameraFromScreenBounds({
+          minX,
+          maxX,
+          minY,
+          maxY,
+          width: liveWidth,
+          height: liveHeight,
+          padding: livePadding,
+          currentCenter: [currentCenter.lng, currentCenter.lat],
+          currentZoom: map.getZoom(),
+          pitch: map.getPitch(),
+          bearing: map.getBearing(),
+          maxZoom: 14.3,
+        });
+
+        if (!refined) {
+          map.off("idle", onIdleVerifyFit);
+          return;
+        }
+
+        refinementAttempts += 1;
+        map.easeTo({
+          center: refined.center,
+          zoom: refined.zoom,
+          padding: livePadding,
+          duration: prefersReducedMotion ? 0 : 420,
+          essential: true,
+        });
+      };
+
+      map.on("idle", onIdleVerifyFit);
+      cleanupFitListener = () => map.off("idle", onIdleVerifyFit);
 
       // Place Start & Summit/End markers
       const startPt = parsed.points[0];
@@ -636,8 +822,9 @@ export function NorwayMap({
 
     return () => {
       cancelled = true;
+      cleanupFitListener?.();
     };
-  }, [selectedTrip]);
+  }, [selectedTrip, isIntro]);
 
   // Gently pan toward active photo when selected from the strip or lightbox
   useEffect(() => {
@@ -645,6 +832,7 @@ export function NorwayMap({
     if (!map || !activePhotoId || !selectedTrip) return;
     const entry = photoMarkersMapRef.current.get(activePhotoId);
     if (!entry) return;
+    userInteractedRef.current = true;
     map.easeTo({
       center: entry.coords,
       duration: 900,
@@ -660,7 +848,9 @@ export function NorwayMap({
         className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
           selectedTrip
             ? "bg-gradient-to-b from-[#060e1a]/50 via-transparent to-[#060e1a]/70 opacity-75"
-            : "bg-gradient-to-b from-[#060e1a]/65 via-[#060e1a]/30 to-[#060e1a]/82 opacity-100"
+            : isIntro
+              ? "bg-gradient-to-b from-[#060e1a]/72 via-[#060e1a]/48 to-[#060e1a]/86 opacity-100"
+              : "bg-gradient-to-b from-[#060e1a]/65 via-[#060e1a]/30 to-[#060e1a]/82 opacity-100"
         }`}
       />
     </div>

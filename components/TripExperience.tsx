@@ -2,7 +2,7 @@
 
 import React, { useCallback, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
   Backpack,
@@ -11,12 +11,10 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
-  Compass,
   Download,
   ExternalLink,
   Layers,
   Map as MapIcon,
-  MessageCircle,
   QrCode,
   Route,
   Send,
@@ -28,6 +26,7 @@ import { ParsedGpx } from "@/lib/gpx";
 import { TrailPhoto, TripOption, TRIPS } from "@/lib/trips";
 import { ElevationProfile } from "./ElevationProfile";
 import { GearModal } from "./GearModal";
+import { IntroExperience } from "./IntroExperience";
 import { LiquidGlass, LiquidGlassFilterDefs } from "./LiquidGlass";
 import { MapLayerMode, NorwayMap } from "./NorwayMap";
 import { PhotoLightbox } from "./PhotoLightbox";
@@ -52,6 +51,7 @@ function DifficultyBadge({ trip }: { trip: TripOption }) {
 }
 
 export function TripExperience() {
+  const [showIntro, setShowIntro] = useState(true);
   const [selectedTrip, setSelectedTrip] = useState<TripOption | null>(null);
   const [mapLayer, setMapLayer] = useState<MapLayerMode>("satellite");
   const [gpxByTrip, setGpxByTrip] = useState<Record<string, ParsedGpx>>({});
@@ -59,6 +59,7 @@ export function TripExperience() {
   const [gearOpen, setGearOpen] = useState(false);
   const [mobileSheetExpanded, setMobileSheetExpanded] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -67,7 +68,25 @@ export function TripExperience() {
     }, 3600);
   }, []);
 
+  const handleEnterTrips = useCallback(() => {
+    setShowIntro(false);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, []);
+
+  const handleOpenIntro = useCallback(() => {
+    setSelectedTrip(null);
+    setActivePhoto(null);
+    setMobileSheetExpanded(false);
+    setShowIntro(true);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, []);
+
   const handleSelectTrip = useCallback((trip: TripOption) => {
+    setShowIntro(false);
     setSelectedTrip(trip);
     setActivePhoto(null);
     setMobileSheetExpanded(false);
@@ -135,6 +154,7 @@ export function TripExperience() {
       {/* Live Full-Screen 3D Norway Map Backdrop */}
       <NorwayMap
         selectedTrip={selectedTrip}
+        isIntro={showIntro}
         mapLayer={mapLayer}
         activePhotoId={activePhoto?.id ?? null}
         onSelectTrip={handleSelectTrip}
@@ -143,285 +163,320 @@ export function TripExperience() {
       />
 
       {/* =======================================================
-          FLOATING TOP LIQUID GLASS BAR (ALWAYS ACCESSIBLE)
+          FLOATING TOP LIQUID GLASS BAR (VISIBLE AFTER INTRO)
           ======================================================= */}
-      <header className="pointer-events-none fixed top-0 right-0 left-0 z-30 px-3 pt-3 sm:px-5 sm:pt-4">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2">
-          {/* Left: Back button when zoomed in, or calm greeting on overview */}
-          <div className="pointer-events-auto flex items-center gap-2">
-            {selectedTrip ? (
-              <LiquidGlass variant="pill" interactive className="rounded-full">
-                <button
-                  type="button"
-                  onClick={handleBackToOverview}
-                  className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white sm:px-4 sm:text-sm cursor-pointer"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>Alle turer</span>
-                </button>
-              </LiquidGlass>
-            ) : undefined}
-          </div>
-
-          {/* Right: Map Layer Toggle (3D Satellite / Kartverket Topo) + Gear Button */}
-          <div className="pointer-events-auto flex items-center gap-2">
-            <LiquidGlass variant="pill" className="rounded-full p-1">
-              <div
-                className="flex items-center gap-0.5 text-xs font-semibold"
-                role="group"
-                aria-label="Velg kartlag"
-              >
-                <button
-                  type="button"
-                  onClick={() => setMapLayer("satellite")}
-                  className={`flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transition cursor-pointer sm:px-3 ${
-                    mapLayer === "satellite"
-                      ? "bg-[#f4f8fc] text-[#060e1a]"
-                      : "text-slate-200 hover:text-white"
-                  }`}
-                >
-                  <Layers className="h-3.5 w-3.5" />
-                  <span>3D Satellitt</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMapLayer("topo")}
-                  className={`flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transition cursor-pointer sm:px-3 ${
-                    mapLayer === "topo"
-                      ? "bg-[#f4f8fc] text-[#060e1a]"
-                      : "text-slate-200 hover:text-white"
-                  }`}
-                >
-                  <MapIcon className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Kartverket</span>
-                  <span className="sm:hidden">Topo</span>
-                </button>
+      <AnimatePresence>
+        {!showIntro && (
+          <motion.header
+            key="top-bar"
+            initial={
+              prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }
+            }
+            animate={{ opacity: 1, y: 0 }}
+            exit={
+              prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }
+            }
+            transition={{
+              duration: prefersReducedMotion ? 0 : 0.28,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="pointer-events-none fixed top-0 right-0 left-0 z-30 px-3 pt-3 sm:px-5 sm:pt-4"
+          >
+            <div className="mx-auto flex max-w-6xl items-center justify-between gap-2">
+              {/* Left: Back to all trips when zoomed in, or revisit intro card from overview */}
+              <div className="pointer-events-auto flex items-center gap-2">
+                {selectedTrip ? (
+                  <LiquidGlass
+                    variant="pill"
+                    interactive
+                    className="rounded-full"
+                  >
+                    <button
+                      type="button"
+                      onClick={handleBackToOverview}
+                      className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white sm:px-4 sm:text-sm cursor-pointer"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                      <span>Alle turer</span>
+                    </button>
+                  </LiquidGlass>
+                ) : (
+                  <LiquidGlass
+                    variant="pill"
+                    interactive
+                    className="rounded-full"
+                  >
+                    <button
+                      type="button"
+                      onClick={handleOpenIntro}
+                      className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white sm:px-4 sm:text-sm cursor-pointer"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                      <span>Om gaven</span>
+                    </button>
+                  </LiquidGlass>
+                )}
               </div>
-            </LiquidGlass>
 
-            <LiquidGlass variant="pill" interactive className="rounded-full">
-              <button
-                type="button"
-                onClick={() => setGearOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white sm:px-3.5 cursor-pointer"
-                aria-label="Se pakkeliste og turutstyr"
-              >
-                <Tent className="h-3.5 w-3.5 text-emerald-300" />
-                <span className="hidden sm:inline">Utstyr</span>
-              </button>
-            </LiquidGlass>
-          </div>
-        </div>
-      </header>
+              {/* Right: Map Layer Toggle (3D Satellite / Kartverket Topo) + Gear Button */}
+              <div className="pointer-events-auto flex items-center gap-2">
+                <LiquidGlass variant="pill" className="rounded-full p-1">
+                  <div
+                    className="flex items-center gap-0.5 text-xs font-semibold"
+                    role="group"
+                    aria-label="Velg kartlag"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setMapLayer("satellite")}
+                      className={`flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transition cursor-pointer sm:px-3 ${
+                        mapLayer === "satellite"
+                          ? "bg-[#f4f8fc] text-[#060e1a]"
+                          : "text-slate-200 hover:text-white"
+                      }`}
+                    >
+                      <Layers className="h-3.5 w-3.5" />
+                      <span>3D Satellitt</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMapLayer("topo")}
+                      className={`flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transition cursor-pointer sm:px-3 ${
+                        mapLayer === "topo"
+                          ? "bg-[#f4f8fc] text-[#060e1a]"
+                          : "text-slate-200 hover:text-white"
+                      }`}
+                    >
+                      <MapIcon className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Kartverket</span>
+                      <span className="sm:hidden">Topo</span>
+                    </button>
+                  </div>
+                </LiquidGlass>
+
+                <LiquidGlass
+                  variant="pill"
+                  interactive
+                  className="rounded-full"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setGearOpen(true)}
+                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white sm:px-3.5 cursor-pointer"
+                    aria-label="Se pakkeliste og turutstyr"
+                  >
+                    <Tent className="h-3.5 w-3.5 text-emerald-300" />
+                    <span className="hidden sm:inline">Utstyr</span>
+                  </button>
+                </LiquidGlass>
+              </div>
+            </div>
+          </motion.header>
+        )}
+      </AnimatePresence>
 
       {/* =======================================================
-          VIEW 1: OVERVIEW — NORDIC LANDING & 4 TRIP OPTIONS
+          VIEW 0 & 1: INTRO STAGE -> 4 TRIP OPTIONS OVERVIEW
           ======================================================= */}
-      {!selectedTrip && (
-        <main className="relative z-10 mx-auto flex min-h-dvh max-w-6xl flex-col px-3.5 pt-20 pb-10 sm:px-6 sm:pt-24 sm:pb-14">
-          {/* Hero Intro Card */}
-          <section className="mx-auto mb-6 w-full max-w-3xl sm:mb-8">
-            <LiquidGlass
-              variant="dark"
-              className="rounded-[24px] px-5 py-6 sm:px-8 sm:py-8"
-            >
-              <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
-                Hva er dette for no'?
-              </h1>
+      <AnimatePresence mode="wait">
+        {showIntro && !selectedTrip && (
+          <IntroExperience key="intro" onContinue={handleEnterTrips} />
+        )}
 
-              <p className="mt-3.5 max-w-2xl text-sm leading-relaxed text-slate-100 sm:text-base">
-                Du ville ikke ha flere bjeller, det synes jeg ikke noe om. Men
-                jeg får prøve å finne på noe annet
-              </p>
-
-              {/* Non-binding reassurance */}
-              <div className="mt-5 flex items-start gap-2.5 border-t border-white/12 pt-4 text-xs leading-relaxed text-slate-200 sm:text-sm">
-                Så istedet gir jeg deg litt Norsk natur i gave.
-                <br /> <br />
-                Så hva er denne flotte nettsida til? Her har jeg lagt fram fire
-                forslag til turer jeg veit er veldig fine å gå. Jeg har kartlagt
-                vanskelighetsgrad, varighet/lengde, stigning i antall meter, og
-                hvor lang tid det tar å kjøre dit fra Revetal.
-                <br /> <br />
-                Ingen av turene trenger å ta lengre enn en dag, så vi trenger i
-                teorien ikke å overnatte.
-                <br /> <br />
-                Jeg kan stille med det meste vi trenger, inkludert tursekk,
-                primus, godt humør, transport med bil, sterk
-                gjennomføringsvilje, og alt imellom. Du må ha dine egne tursko
-                og passende turklær.
-                <br />
-                <br />
-                Dette er bare forslag til (utfordrende) turer, men disse må man
-                oppleve en gang i livet, så hvorfor ikke gjøre det nå? Jeg/vi
-                kan selvsagt også finne noe annet!
-              </div>
-            </LiquidGlass>
-          </section>
-
-          {/* 4 Trip Cards Grid */}
-          <section className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
-            {TRIPS.map((trip) => (
-              <LiquidGlass
-                key={trip.id}
-                variant="dark"
-                interactive
-                className="group h-full overflow-hidden rounded-[24px] cursor-pointer"
-                onClick={() => handleSelectTrip(trip)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleSelectTrip(trip);
+        {!showIntro && !selectedTrip && (
+          <motion.main
+            key="trips-overview"
+            initial={
+              prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }
+            }
+            animate={{ opacity: 1, y: 0 }}
+            exit={
+              prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }
+            }
+            transition={{
+              duration: prefersReducedMotion ? 0 : 0.3,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="relative z-10 mx-auto flex min-h-dvh max-w-6xl flex-col px-3.5 pt-20 pb-10 sm:px-6 sm:pt-24 sm:pb-14"
+          >
+            {/* 4 Trip Cards Grid */}
+            <section className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
+              {TRIPS.map((trip, index) => (
+                <motion.div
+                  key={trip.id}
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: 16 }
                   }
-                }}
-              >
-                <article className="flex h-full flex-col">
-                  {/* Hero Trail Image */}
-                  <div className="relative h-48 w-full overflow-hidden sm:h-52">
-                    <img
-                      src={trip.heroImage}
-                      alt={trip.name}
-                      className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#091323] via-[#091323]/30 to-transparent" />
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: prefersReducedMotion ? 0 : 0.38,
+                    delay: prefersReducedMotion ? 0 : index * 0.06,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="h-full"
+                >
+                  <LiquidGlass
+                    variant="dark"
+                    interactive
+                    className="group h-full overflow-hidden rounded-[24px] cursor-pointer"
+                    onClick={() => handleSelectTrip(trip)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        handleSelectTrip(trip);
+                      }
+                    }}
+                  >
+                    <article className="flex h-full flex-col">
+                      {/* Hero Trail Image */}
+                      <div className="relative h-48 w-full overflow-hidden sm:h-52">
+                        <img
+                          src={trip.heroImage}
+                          alt={trip.name}
+                          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#091323] via-[#091323]/30 to-transparent" />
 
-                    {/* Region & DNT Difficulty Grade */}
-                    <div className="absolute top-3 right-3 left-3 flex items-center justify-between gap-2">
-                      <span className="rounded-md bg-[#060e1a]/82 px-2.5 py-1 text-xs font-medium text-slate-100">
-                        {trip.region}
-                      </span>
-                      <DifficultyBadge trip={trip} />
+                        {/* Region & DNT Difficulty Grade */}
+                        <div className="absolute top-3 right-3 left-3 flex items-center justify-between gap-2">
+                          <span className="rounded-md bg-[#060e1a]/82 px-2.5 py-1 text-xs font-medium text-slate-100">
+                            {trip.region}
+                          </span>
+                          <DifficultyBadge trip={trip} />
+                        </div>
+
+                        {/* Title overlay */}
+                        <div className="absolute right-4 bottom-3 left-4">
+                          <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+                            {trip.name}
+                          </h2>
+                          <p className="mt-0.5 text-xs font-medium text-slate-100 sm:text-sm">
+                            {trip.subtitle}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Card Body & Required Stats */}
+                      <div className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
+                        <p className="text-sm leading-relaxed text-slate-100">
+                          {trip.tagline}
+                        </p>
+
+                        {/* Clean Borderless Spec Grid */}
+                        <dl className="space-y-3 border-t border-white/12 pt-3.5">
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <dt className="flex items-center gap-1.5 text-xs text-slate-300">
+                                <span>Lengde og tid</span>
+                              </dt>
+                              <dd className="mt-1 text-sm font-semibold tabular-nums text-white">
+                                {trip.distanceKm.toLocaleString("nb-NO")} km ·{" "}
+                                {trip.durationText}
+                              </dd>
+                              <dd className="text-xs text-slate-300">
+                                {trip.distanceNote}
+                              </dd>
+                            </div>
+
+                            <div>
+                              <dt className="flex items-center gap-1.5 text-xs text-slate-300">
+                                <span>Total stigning</span>
+                              </dt>
+                              <dd className="mt-1 text-sm font-semibold tabular-nums text-white">
+                                +{trip.elevationGainM} hm
+                              </dd>
+                              <dd className="text-xs text-slate-300">
+                                Topp {trip.summitElevationM} moh.
+                              </dd>
+                            </div>
+                          </div>
+
+                          <div className="flex items-baseline justify-between gap-3 border-t border-white/10 pt-3">
+                            <div className="min-w-0">
+                              <dt className="flex items-center gap-1.5 text-xs text-slate-300">
+                                <span>
+                                  Bil fra {GIFT_CONFIG.departurePlace}
+                                </span>
+                              </dt>
+                              <dd className="mt-0.5 text-xs text-slate-300">
+                                ca. {trip.driveDistanceKm} km
+                              </dd>
+                            </div>
+                            <dd className="shrink-0 text-sm font-semibold tabular-nums text-amber-100">
+                              {trip.driveTimeFromRevetal}
+                            </dd>
+                          </div>
+                        </dl>
+
+                        {/* Single Clear Card Action */}
+                        <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs font-semibold text-sky-200 sm:text-sm">
+                          <span>Utforsk ruta på kartet</span>
+                          <span
+                            aria-hidden="true"
+                            className="transition-transform duration-200 group-hover:translate-x-1"
+                          >
+                            →
+                          </span>
+                        </div>
+                      </div>
+                    </article>
+                  </LiquidGlass>
+                </motion.div>
+              ))}
+            </section>
+
+            {/* Gear & Camping Highlight Card */}
+            <section className="mt-5 sm:mt-6">
+              <LiquidGlass variant="dark" className="rounded-[24px] p-5 sm:p-6">
+                <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                  <div className="flex items-start gap-3.5">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-200">
+                      <Tent className="h-5 w-5" />
                     </div>
-
-                    {/* Title overlay */}
-                    <div className="absolute right-4 bottom-3 left-4">
-                      <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
-                        {trip.name}
-                      </h2>
-                      <p className="mt-0.5 text-xs font-medium text-slate-100 sm:text-sm">
-                        {trip.subtitle}
+                    <div>
+                      <h3 className="text-base font-semibold text-white sm:text-lg">
+                        {GIFT_CONFIG.gearHeadline}
+                      </h3>
+                      <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-200">
+                        {GIFT_CONFIG.gearSummary}
                       </p>
                     </div>
                   </div>
 
-                  {/* Card Body & Required Stats */}
-                  <div className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
-                    <p className="text-sm leading-relaxed text-slate-100">
-                      {trip.tagline}
-                    </p>
-
-                    {/* Clean Borderless Spec Grid */}
-                    <dl className="space-y-3 border-t border-white/12 pt-3.5">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <dt className="flex items-center gap-1.5 text-xs text-slate-300">
-                            <Route className="h-3.5 w-3.5 text-sky-300" />
-                            <span>Lengde og tid</span>
-                          </dt>
-                          <dd className="mt-1 text-sm font-semibold tabular-nums text-white">
-                            {trip.distanceKm.toLocaleString("nb-NO")} km ·{" "}
-                            {trip.durationText}
-                          </dd>
-                          <dd className="text-xs text-slate-300">
-                            {trip.distanceNote}
-                          </dd>
-                        </div>
-
-                        <div>
-                          <dt className="flex items-center gap-1.5 text-xs text-slate-300">
-                            <TrendingUp className="h-3.5 w-3.5 text-emerald-300" />
-                            <span>Total stigning</span>
-                          </dt>
-                          <dd className="mt-1 text-sm font-semibold tabular-nums text-white">
-                            +{trip.elevationGainM} hm
-                          </dd>
-                          <dd className="text-xs text-slate-300">
-                            Topp {trip.summitElevationM} moh.
-                          </dd>
-                        </div>
-                      </div>
-
-                      <div className="flex items-baseline justify-between gap-3 border-t border-white/10 pt-3">
-                        <div className="min-w-0">
-                          <dt className="flex items-center gap-1.5 text-xs text-slate-300">
-                            <Car className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-                            <span>Bil fra {GIFT_CONFIG.departurePlace}</span>
-                          </dt>
-                          <dd className="mt-0.5 text-xs text-slate-300">
-                            ca. {trip.driveDistanceKm} km
-                          </dd>
-                        </div>
-                        <dd className="shrink-0 text-sm font-semibold tabular-nums text-amber-100">
-                          {trip.driveTimeFromRevetal}
-                        </dd>
-                      </div>
-                    </dl>
-
-                    {/* Single Clear Card Action */}
-                    <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs font-semibold text-sky-200 sm:text-sm">
-                      <span>Utforsk ruta på kartet!</span>
-                      <span
-                        aria-hidden="true"
-                        className="transition-transform duration-200 group-hover:translate-x-1"
-                      >
-                        →
-                      </span>
-                    </div>
-                  </div>
-                </article>
-              </LiquidGlass>
-            ))}
-          </section>
-
-          {/* Gear & Camping Highlight Card */}
-          <section className="mt-5 sm:mt-6">
-            <LiquidGlass variant="dark" className="rounded-[24px] p-5 sm:p-6">
-              <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-                <div className="flex items-start gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-200">
-                    <Tent className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-semibold text-white sm:text-lg">
-                      {GIFT_CONFIG.gearHeadline}
-                    </h3>
-                    <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-200">
-                      {GIFT_CONFIG.gearSummary}
-                    </p>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setGearOpen(true)}
+                    className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20 cursor-pointer sm:text-sm"
+                  >
+                    <Backpack className="h-4 w-4 text-emerald-300" />
+                    <span>Se utstyrsliste</span>
+                  </button>
                 </div>
+              </LiquidGlass>
+            </section>
 
-                <button
-                  type="button"
-                  onClick={() => setGearOpen(true)}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20 cursor-pointer sm:text-sm"
+            {/* Bottom Actions & Attribution */}
+            <footer className="mt-6 flex flex-col items-center justify-between gap-3 px-1 text-xs text-slate-200 sm:flex-row">
+              <span>
+                GPX-data og turbilder fra UT.no · Kart: Esri og Kartverket
+              </span>
+              <div className="flex items-center gap-2.5">
+                <Link
+                  href="/qr"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-white/20"
                 >
-                  <Backpack className="h-4 w-4 text-emerald-300" />
-                  <span>Se utstyrsliste</span>
-                </button>
+                  <QrCode className="h-3.5 w-3.5" />
+                  <span>QR-gavekort</span>
+                </Link>
               </div>
-            </LiquidGlass>
-          </section>
-
-          {/* Bottom Actions & Attribution */}
-          <footer className="mt-6 flex flex-col items-center justify-between gap-3 px-1 text-xs text-slate-200 sm:flex-row">
-            <span>
-              GPX-data og turbilder fra UT.no · Kart: Esri og Kartverket
-            </span>
-            <div className="flex items-center gap-2.5">
-              <Link
-                href="/qr"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-white/20"
-              >
-                <QrCode className="h-3.5 w-3.5" />
-                <span>QR-gavekort</span>
-              </Link>
-            </div>
-          </footer>
-        </main>
-      )}
+            </footer>
+          </motion.main>
+        )}
+      </AnimatePresence>
 
       {/* =======================================================
           VIEW 2: SELECTED TRIP 3D MAP EXPLORER HUD

@@ -163,8 +163,8 @@ export const TRIPS: TripOption[] = [
     routeType: "Fra A til B",
     pinCoords: [7.756, 62.548],
     camera: {
-      pitch: 60,
-      bearing: -35,
+      pitch: 50,
+      bearing: 0,
     },
     accentColor: "#34d399",
     photos: [
@@ -240,8 +240,8 @@ export const TRIPS: TripOption[] = [
     routeType: "Tur/retur",
     pinCoords: [6.5935, 59.0336],
     camera: {
-      pitch: 58,
-      bearing: -115,
+      pitch: 50,
+      bearing: 180,
     },
     accentColor: "#f59e0b",
     photos: [
@@ -315,8 +315,8 @@ export const TRIPS: TripOption[] = [
     routeType: "Tur/retur",
     pinCoords: [8.6558, 59.8503],
     camera: {
-      pitch: 56,
-      bearing: -50,
+      pitch: 52,
+      bearing: 180,
     },
     accentColor: "#e07a5f",
     photos: [

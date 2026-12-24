@@ -22,6 +22,8 @@ export const GIFT_CONFIG = {
   gearSummary:
     "Skulle turen kreve ekstra utstyr, har jeg telt, primus, liggeunderlag og nødvendig turutstyr hvis vi trenger det.",
   seasonLabel: "Sommeren 2027",
+  plannedWindowPrefix: "En gang mellom",
+  plannedWindowRange: "Jun–Sep 2027",
 } as const;
 
 export interface GearItem {
