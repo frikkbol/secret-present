@@ -226,18 +226,17 @@ export function TripExperience() {
               className="rounded-[24px] px-5 py-6 sm:px-8 sm:py-8"
             >
               <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
-                Chat er vi cooked?
+                Hva er dette for no'?
               </h1>
 
               <p className="mt-3.5 max-w-2xl text-sm leading-relaxed text-slate-100 sm:text-base">
-                Du ville ikke ha flere bjeller. Det synes jeg ikke noe om. Da
-                får jeg finne på noe annet..
+                Du ville ikke ha flere bjeller, det synes jeg ikke noe om. Men
+                jeg får prøve å finne på noe annet
               </p>
 
               {/* Non-binding reassurance */}
               <div className="mt-5 flex items-start gap-2.5 border-t border-white/12 pt-4 text-xs leading-relaxed text-slate-200 sm:text-sm">
-                Så istedet gir jeg deg i gave at du skal komme deg ut i naturen
-                og ta på litt grass. Dette blir bra!
+                Så istedet gir jeg deg litt Norsk natur i gave.
                 <br /> <br />
                 Så hva er denne flotte nettsida til? Her har jeg lagt fram fire
                 forslag til turer jeg veit er veldig fine å gå. Jeg har kartlagt
