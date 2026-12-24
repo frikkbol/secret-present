@@ -124,6 +124,10 @@ export function NorwayMap({
     if (routeSource) {
       routeSource.setData({ type: "FeatureCollection", features: [] });
     }
+    const bonusSource = map.getSource("bonus-route") as maplibregl.GeoJSONSource | undefined;
+    if (bonusSource) {
+      bonusSource.setData({ type: "FeatureCollection", features: [] });
+    }
   };
 
   const setOverviewVisibility = (map: maplibregl.Map, visible: boolean) => {
@@ -369,6 +373,58 @@ export function NorwayMap({
         paint: {
           "line-color": "#38bdf8",
           "line-width": 3,
+          "line-opacity": 1,
+        },
+      });
+
+      // Optional nearby bonus GPX routes (e.g. personal via ferrata highlight)
+      map.addSource("bonus-route", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+
+      map.addLayer({
+        id: "bonus-route-glow",
+        type: "line",
+        source: "bonus-route",
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": ["get", "color"],
+          "line-width": 9,
+          "line-blur": 4,
+          "line-opacity": 0.3,
+        },
+      });
+
+      map.addLayer({
+        id: "bonus-route-casing",
+        type: "line",
+        source: "bonus-route",
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": "#ffffff",
+          "line-width": 4.5,
+          "line-opacity": 0.96,
+        },
+      });
+
+      map.addLayer({
+        id: "bonus-route-core",
+        type: "line",
+        source: "bonus-route",
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": ["get", "color"],
+          "line-width": 2.75,
           "line-opacity": 1,
         },
       });
@@ -735,6 +791,151 @@ export function NorwayMap({
         });
       });
 
+      // Load optional bonus GPX trails (e.g. Vestveggen Via Ferrata on Romsdalseggen)
+      const bonusFeatures: {
+        type: "Feature";
+        properties: { id: string; color: string };
+        geometry: { type: "LineString"; coordinates: [number, number][] };
+      }[] = [];
+      const bonusNoteReveals: (() => void)[] = [];
+
+      if (selectedTrip.bonusTrails && selectedTrip.bonusTrails.length > 0) {
+        const loadedBonuses = await Promise.all(
+          selectedTrip.bonusTrails.map(async (bonus) => {
+            let bonusParsed = gpxCacheRef.current.get(bonus.id);
+            if (!bonusParsed) {
+              try {
+                const res = await fetch(bonus.gpxPath);
+                const xmlText = await res.text();
+                bonusParsed = parseGpxXml(xmlText);
+                gpxCacheRef.current.set(bonus.id, bonusParsed);
+              } catch (err) {
+                console.error("Failed to load bonus GPX:", err);
+                return null;
+              }
+            }
+            return bonusParsed && bonusParsed.coordinates.length >= 2
+              ? { bonus, parsed: bonusParsed }
+              : null;
+          })
+        );
+
+        if (cancelled) return;
+
+        loadedBonuses.forEach((entry) => {
+          if (!entry) return;
+          const { bonus, parsed: bonusParsed } = entry;
+          bonusFeatures.push({
+            type: "Feature",
+            properties: { id: bonus.id, color: bonus.color },
+            geometry: {
+              type: "LineString",
+              coordinates: bonusParsed.coordinates,
+            },
+          });
+
+          const anchorPt = getPointAtProgress(
+            bonusParsed,
+            bonus.noteProgress ?? 0.4
+          );
+          const noteBtn = document.createElement("button");
+          noteBtn.type = "button";
+          noteBtn.className =
+            "group relative flex flex-col items-center cursor-pointer focus:outline-none";
+          noteBtn.style.opacity = "0";
+          noteBtn.style.transform = "scale(0.88) translateY(-6px)";
+          noteBtn.style.transition =
+            "opacity 380ms cubic-bezier(0.22,1,0.36,1), transform 380ms cubic-bezier(0.22,1,0.36,1)";
+          noteBtn.style.zIndex = "25";
+
+          const cardWidthClass = isMobile ? "w-[124px]" : "w-[162px]";
+          const thumbHeightClass = isMobile ? "h-[64px]" : "h-[92px]";
+          const imageHtml = bonus.imageUrl
+            ? `
+              <div class="relative ${thumbHeightClass} w-full overflow-hidden rounded-lg bg-slate-900 mb-1.5">
+                <img src="${bonus.imageUrl}" alt="${bonus.label}" class="h-full w-full object-cover object-[50%_30%]" loading="eager" />
+                <div class="absolute inset-0 bg-gradient-to-t from-[#060e1a]/45 via-transparent to-transparent"></div>
+              </div>
+            `
+            : "";
+
+          noteBtn.innerHTML = `
+            <div class="relative flex flex-col items-center">
+              <span class="h-2.5 w-2.5 -mb-0.5 rounded-full border-2 border-white shadow" style="background:${bonus.color}"></span>
+              <div class="h-3.5 w-[1.5px] bg-white/80"></div>
+              <div class="${bonus.imageUrl ? `${cardWidthClass} p-1.5` : "px-3 py-1.5"} rounded-xl border border-rose-300/45 bg-[#060e1a]/90 text-left shadow-[0_10px_26px_rgba(0,0,0,0.65)] backdrop-blur-md transition-transform duration-200 group-hover:scale-105 group-hover:border-rose-200/80">
+                ${imageHtml}
+                <div class="${bonus.imageUrl ? "px-1 pb-0.5" : ""}">
+                  <div class="flex items-center gap-1.5 text-[10px] font-medium text-rose-200 truncate">
+                    <span class="h-1.5 w-1.5 shrink-0 rounded-full" style="background:${bonus.color}"></span>
+                    <span class="truncate">${bonus.label}</span>
+                  </div>
+                  <div class="mt-0.5 text-xs font-semibold text-white whitespace-nowrap">
+                    ${bonus.note}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+
+          noteBtn.addEventListener("mouseenter", () => {
+            noteBtn.style.zIndex = "55";
+          });
+          noteBtn.addEventListener("mouseleave", () => {
+            noteBtn.style.zIndex = "25";
+          });
+          noteBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            userInteractedRef.current = true;
+            const focusPt = getPointAtProgress(bonusParsed, 0.5);
+            map.easeTo({
+              center: [focusPt.lon, focusPt.lat],
+              zoom: Math.max(map.getZoom(), 14.2),
+              duration: 950,
+              essential: true,
+            });
+            if (bonus.imageUrl) {
+              onSelectPhotoRef.current({
+                id: `bonus-photo-${bonus.id}`,
+                url: bonus.imageUrl,
+                thumbUrl: bonus.imageUrl,
+                caption: bonus.note,
+                locationLabel: bonus.label,
+                photographer: "Privat bilde",
+                routeProgress: bonus.noteProgress ?? 0.35,
+                isPersonal: true,
+              });
+            }
+          });
+
+          const bonusMarker = new maplibregl.Marker({
+            element: noteBtn,
+            anchor: "top",
+            offset: isMobile ? [0, 4] : [12, 6],
+          })
+            .setLngLat([anchorPt.lon, anchorPt.lat])
+            .addTo(map);
+
+          tripMarkersRef.current.push(bonusMarker);
+          bonusNoteReveals.push(() => {
+            noteBtn.style.opacity = "1";
+            noteBtn.style.transform = "scale(1) translateY(0)";
+          });
+        });
+      }
+
+      const revealBonusTrails = () => {
+        if (bonusFeatures.length === 0) return;
+        const bonusSrc = map.getSource("bonus-route") as maplibregl.GeoJSONSource | undefined;
+        if (bonusSrc) {
+          bonusSrc.setData({
+            type: "FeatureCollection",
+            features: bonusFeatures,
+          });
+        }
+        bonusNoteReveals.forEach((reveal) => reveal());
+      };
+
       const revealFullRouteImmediately = () => {
         startEl.style.opacity = "1";
         startEl.style.transform = "scale(1)";
@@ -755,6 +956,7 @@ export function NorwayMap({
           item.revealed = true;
           item.reveal();
         });
+        revealBonusTrails();
       };
 
       if (prefersReducedMotion) {
@@ -811,6 +1013,7 @@ export function NorwayMap({
                 item.reveal();
               }
             });
+            revealBonusTrails();
           }
         };
 

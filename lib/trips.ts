@@ -11,6 +11,20 @@ export interface TrailPhoto {
   routeProgress: number;
   /** Slight pixel offset [x, y] so hovering cards fan out gracefully */
   offset?: [number, number];
+  /** Personal photo (not from UT.no) */
+  isPersonal?: boolean;
+}
+
+export interface BonusTrail {
+  id: string;
+  label: string;
+  note: string;
+  gpxPath: string;
+  color: string;
+  /** Optional photo shown inside the map callout box and full-size lightbox */
+  imageUrl?: string;
+  /** Position along the bonus trail from 0 (start) to 1 (end) where the note attaches */
+  noteProgress?: number;
 }
 
 export interface TripOption {
@@ -53,6 +67,8 @@ export interface TripOption {
   accentColor: string;
   /** Popular photos hovering along the trail */
   photos: TrailPhoto[];
+  /** Optional nearby bonus GPX tracks (e.g. personal via ferrata highlight) */
+  bonusTrails?: BonusTrail[];
 }
 
 const utImg = (uri: string, width = 1200) =>
@@ -209,6 +225,17 @@ export const TRIPS: TripOption[] = [
         photographer: "Petter Braute",
         routeProgress: 0.86,
         offset: [-16, -24],
+      },
+    ],
+    bonusTrails: [
+      {
+        id: "vestveggen-via-ferrata",
+        label: "Romsdalsstigen · Vestveggen",
+        note: "Her har jeg klatra før!",
+        gpxPath: "/gpx/vestveggen-via-ferrata.gpx",
+        color: "#f43f5e",
+        imageUrl: "/images/vestveggen-klatring.jpg",
+        noteProgress: 0.35,
       },
     ],
   },

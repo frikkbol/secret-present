@@ -5,7 +5,6 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
-  Backpack,
   Car,
   Check,
   ChevronDown,
@@ -18,14 +17,12 @@ import {
   QrCode,
   Route,
   Send,
-  Tent,
   TrendingUp,
 } from "lucide-react";
 import { GIFT_CONFIG } from "@/lib/gift-config";
 import { ParsedGpx } from "@/lib/gpx";
 import { TrailPhoto, TripOption, TRIPS } from "@/lib/trips";
 import { ElevationProfile } from "./ElevationProfile";
-import { GearModal } from "./GearModal";
 import { IntroExperience } from "./IntroExperience";
 import { LiquidGlass, LiquidGlassFilterDefs } from "./LiquidGlass";
 import { MapLayerMode, NorwayMap } from "./NorwayMap";
@@ -56,7 +53,6 @@ export function TripExperience() {
   const [mapLayer, setMapLayer] = useState<MapLayerMode>("satellite");
   const [gpxByTrip, setGpxByTrip] = useState<Record<string, ParsedGpx>>({});
   const [activePhoto, setActivePhoto] = useState<TrailPhoto | null>(null);
-  const [gearOpen, setGearOpen] = useState(false);
   const [mobileSheetExpanded, setMobileSheetExpanded] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const prefersReducedMotion = useReducedMotion();
@@ -218,7 +214,7 @@ export function TripExperience() {
                 )}
               </div>
 
-              {/* Right: Map Layer Toggle (3D Satellite / Kartverket Topo) + Gear Button */}
+              {/* Right: Map Layer Toggle (3D Satellite / Kartverket Topo) */}
               <div className="pointer-events-auto flex items-center gap-2">
                 <LiquidGlass variant="pill" className="rounded-full p-1">
                   <div
@@ -252,22 +248,6 @@ export function TripExperience() {
                       <span className="sm:hidden">Topo</span>
                     </button>
                   </div>
-                </LiquidGlass>
-
-                <LiquidGlass
-                  variant="pill"
-                  interactive
-                  className="rounded-full"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setGearOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white sm:px-3.5 cursor-pointer"
-                    aria-label="Se pakkeliste og turutstyr"
-                  >
-                    <Tent className="h-3.5 w-3.5 text-emerald-300" />
-                    <span className="hidden sm:inline">Utstyr</span>
-                  </button>
                 </LiquidGlass>
               </div>
             </div>
@@ -427,36 +407,6 @@ export function TripExperience() {
                   </LiquidGlass>
                 </motion.div>
               ))}
-            </section>
-
-            {/* Gear & Camping Highlight Card */}
-            <section className="mt-5 sm:mt-6">
-              <LiquidGlass variant="dark" className="rounded-[24px] p-5 sm:p-6">
-                <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-                  <div className="flex items-start gap-3.5">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-200">
-                      <Tent className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-base font-semibold text-white sm:text-lg">
-                        {GIFT_CONFIG.gearHeadline}
-                      </h3>
-                      <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-200">
-                        {GIFT_CONFIG.gearSummary}
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setGearOpen(true)}
-                    className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20 cursor-pointer sm:text-sm"
-                  >
-                    <Backpack className="h-4 w-4 text-emerald-300" />
-                    <span>Se utstyrsliste</span>
-                  </button>
-                </div>
-              </LiquidGlass>
             </section>
 
             {/* Bottom Actions & Attribution */}
@@ -646,24 +596,6 @@ export function TripExperience() {
                     </div>
                   </div>
 
-                  {/* Gear note */}
-                  <button
-                    type="button"
-                    onClick={() => setGearOpen(true)}
-                    className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-2.5 text-left text-xs text-slate-100 transition hover:bg-white/[0.12] cursor-pointer"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Tent className="h-4 w-4 shrink-0 text-emerald-300" />
-                      <span>
-                        Jeg har telt, primus, liggeunderlag og turutstyr hvis vi
-                        trenger det.
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-semibold text-emerald-200">
-                      Utstyr →
-                    </span>
-                  </button>
-
                   {/* Non-binding Primary CTA + UT.no & GPX links */}
                   <div className="space-y-2.5 pt-1">
                     <button
@@ -674,10 +606,6 @@ export function TripExperience() {
                       <Send className="h-4 w-4" />
                       <span>Dette frister! La oss planlegge</span>
                     </button>
-                    <p className="text-center text-xs leading-snug text-slate-200">
-                      Helt uforpliktende – vi bestemmer endelig tur og dato
-                      sammen senere.
-                    </p>
 
                     <div className="flex items-center justify-between gap-2 pt-1 text-xs">
                       <a
@@ -688,14 +616,6 @@ export function TripExperience() {
                       >
                         <span>Se på UT.no</span>
                         <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                      <a
-                        href={selectedTrip.gpxPath}
-                        download={`${selectedTrip.id}.gpx`}
-                        className="inline-flex items-center gap-1 text-slate-200 hover:text-white"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        <span>Last ned GPX</span>
                       </a>
                     </div>
                   </div>
@@ -855,34 +775,12 @@ export function TripExperience() {
 
                           <button
                             type="button"
-                            onClick={() => setGearOpen(true)}
-                            className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2.5 text-left text-xs text-slate-100 cursor-pointer"
-                          >
-                            <span className="flex items-center gap-2">
-                              <Tent className="h-4 w-4 shrink-0 text-emerald-300" />
-                              <span>
-                                Jeg har telt, primus, liggeunderlag og turutstyr
-                                hvis vi trenger det.
-                              </span>
-                            </span>
-                            <span className="shrink-0 font-semibold text-emerald-200">
-                              Liste →
-                            </span>
-                          </button>
-
-                          <button
-                            type="button"
                             onClick={() => handleShareInterest(selectedTrip)}
                             className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#f4f8fc] px-4 py-3 text-sm font-semibold text-[#060e1a] cursor-pointer"
                           >
                             <Send className="h-4 w-4" />
                             <span>Dette frister! La oss planlegge</span>
                           </button>
-
-                          <p className="text-center text-xs text-slate-200">
-                            Helt uforpliktende – vi planlegger videre sammen
-                            senere.
-                          </p>
 
                           <div className="flex items-center justify-between pt-1 text-xs">
                             <a
@@ -893,14 +791,6 @@ export function TripExperience() {
                             >
                               <span>Åpne på UT.no</span>
                               <ExternalLink className="h-3.5 w-3.5" />
-                            </a>
-                            <a
-                              href={selectedTrip.gpxPath}
-                              download={`${selectedTrip.id}.gpx`}
-                              className="inline-flex items-center gap-1 text-slate-200"
-                            >
-                              <Download className="h-3.5 w-3.5" />
-                              <span>Last ned GPX</span>
                             </a>
                           </div>
                         </div>
@@ -915,7 +805,6 @@ export function TripExperience() {
       </AnimatePresence>
 
       {/* Modals */}
-      <GearModal open={gearOpen} onClose={() => setGearOpen(false)} />
       <PhotoLightbox
         photos={selectedTrip?.photos ?? []}
         activePhoto={activePhoto}

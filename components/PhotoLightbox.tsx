@@ -89,7 +89,7 @@ export function PhotoLightbox({
                   </div>
 
                   {/* Prev / Next arrows */}
-                  {photos.length > 1 && (
+                  {currentIdx >= 0 && photos.length > 1 && (
                     <>
                       <button
                         type="button"
@@ -125,11 +125,17 @@ export function PhotoLightbox({
                   <div className="mt-2.5 flex items-center justify-between text-xs text-slate-200">
                     <span className="inline-flex items-center gap-1.5">
                       <Camera className="h-3.5 w-3.5 text-slate-300" />
-                      <span>Foto: {activePhoto.photographer} (UT.no)</span>
+                      <span>
+                        {activePhoto.isPersonal
+                          ? activePhoto.photographer || "Privat bilde"
+                          : `Foto: ${activePhoto.photographer} (UT.no)`}
+                      </span>
                     </span>
-                    <span className="font-medium tabular-nums text-slate-200">
-                      {currentIdx + 1} / {photos.length}
-                    </span>
+                    {currentIdx >= 0 && (
+                      <span className="font-medium tabular-nums text-slate-200">
+                        {currentIdx + 1} / {photos.length}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

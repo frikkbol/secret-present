@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="OpenStreetMap (relation 20813087) + Kartverket DTM1" version="1.1" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Romsdalsstigen Via Ferrata – Vestveggen</name>
+    <desc>Via ferrata Vestveggen opp til Nesaksla ved Romsdalseggen</desc>
+  </metadata>
+  <trk>
+    <name>Vestveggen Via Ferrata (Romsdalsstigen)</name>
+    <trkseg>
+      <trkpt lat="62.554824" lon="7.710533">
+        <ele>108</ele>
+      </trkpt>
+      <trkpt lat="62.554823" lon="7.710817">
+        <ele>125</ele>
+      </trkpt>
+      <trkpt lat="62.554794" lon="7.711161">
+        <ele>136</ele>
+      </trkpt>
+      <trkpt lat="62.554865" lon="7.711214">
+        <ele>144</ele>
+      </trkpt>
+      <trkpt lat="62.554969" lon="7.711265">
+        <ele>148</ele>
+      </trkpt>
+      <trkpt lat="62.554944" lon="7.711549">
+        <ele>157</ele>
+      </trkpt>
+      <trkpt lat="62.554983" lon="7.711641">
+        <ele>162</ele>
+      </trkpt>
+      <trkpt lat="62.554893" lon="7.711895">
+        <ele>167</ele>
+      </trkpt>
+      <trkpt lat="62.554924" lon="7.712282">
+        <ele>175</ele>
+      </trkpt>
+      <trkpt lat="62.555032" lon="7.712314">
+        <ele>182</ele>
+      </trkpt>
+      <trkpt lat="62.555191" lon="7.712574">
+        <ele>186</ele>
+      </trkpt>
+      <trkpt lat="62.555296" lon="7.712644">
+        <ele>187</ele>
+      </trkpt>
+      <trkpt lat="62.555393" lon="7.712617">
+        <ele>187</ele>
+      </trkpt>
+      <trkpt lat="62.555574" lon="7.712700">
+        <ele>191</ele>
+      </trkpt>
+      <trkpt lat="62.555730" lon="7.712703">
+        <ele>194</ele>
+      </trkpt>
+      <trkpt lat="62.555755" lon="7.712842">
+        <ele>195</ele>
+      </trkpt>
+      <trkpt lat="62.555819" lon="7.713092">
+        <ele>200</ele>
+      </trkpt>
+      <trkpt lat="62.555944" lon="7.713282">
+        <ele>200</ele>
+      </trkpt>
+      <trkpt lat="62.556030" lon="7.713360">
+        <ele>200</ele>
+      </trkpt>
+      <trkpt lat="62.556206" lon="7.713505">
+        <ele>203</ele>
+      </trkpt>
+      <trkpt lat="62.556315" lon="7.713684">
+        <ele>202</ele>
+      </trkpt>
+      <trkpt lat="62.556285" lon="7.714006">
+        <ele>280</ele>
+      </trkpt>
+      <trkpt lat="62.556365" lon="7.714056">
+        <ele>287</ele>
+      </trkpt>
+      <trkpt lat="62.556399" lon="7.714169">
+        <ele>297</ele>
+      </trkpt>
+      <trkpt lat="62.556447" lon="7.714149">
+        <ele>298</ele>
+      </trkpt>
+      <trkpt lat="62.556473" lon="7.714095">
+        <ele>253</ele>
+      </trkpt>
+      <trkpt lat="62.556543" lon="7.714144">
+        <ele>247</ele>
+      </trkpt>
+      <trkpt lat="62.556561" lon="7.714253">
+        <ele>253</ele>
+      </trkpt>
+      <trkpt lat="62.556508" lon="7.714296">
+        <ele>305</ele>
+      </trkpt>
+      <trkpt lat="62.556499" lon="7.714419">
+        <ele>312</ele>
+      </trkpt>
+      <trkpt lat="62.556469" lon="7.714461">
+        <ele>314</ele>
+      </trkpt>
+      <trkpt lat="62.556281" lon="7.714655">
+        <ele>324</ele>
+      </trkpt>
+      <trkpt lat="62.556260" lon="7.714714">
+        <ele>326</ele>
+      </trkpt>
+      <trkpt lat="62.556234" lon="7.714909">
+        <ele>336</ele>
+      </trkpt>
+      <trkpt lat="62.556352" lon="7.715153">
+        <ele>348</ele>
+      </trkpt>
+      <trkpt lat="62.556312" lon="7.715437">
+        <ele>358</ele>
+      </trkpt>
+      <trkpt lat="62.556333" lon="7.715475">
+        <ele>359</ele>
+      </trkpt>
+      <trkpt lat="62.556403" lon="7.715597">
+        <ele>363</ele>
+      </trkpt>
+      <trkpt lat="62.556446" lon="7.715732">
+        <ele>368</ele>
+      </trkpt>
+      <trkpt lat="62.556463" lon="7.715901">
+        <ele>373</ele>
+      </trkpt>
+      <trkpt lat="62.556428" lon="7.716023">
+        <ele>376</ele>
+      </trkpt>
+      <trkpt lat="62.556381" lon="7.716144">
+        <ele>380</ele>
+      </trkpt>
+      <trkpt lat="62.556367" lon="7.716302">
+        <ele>386</ele>
+      </trkpt>
+      <trkpt lat="62.556517" lon="7.716750">
+        <ele>417</ele>
+      </trkpt>
+      <trkpt lat="62.556833" lon="7.716799">
+        <ele>439</ele>
+      </trkpt>
+      <trkpt lat="62.557113" lon="7.716689">
+        <ele>452</ele>
+      </trkpt>
+      <trkpt lat="62.557237" lon="7.716692">
+        <ele>472</ele>
+      </trkpt>
+      <trkpt lat="62.557412" lon="7.716737">
+        <ele>514</ele>
+      </trkpt>
+      <trkpt lat="62.557406" lon="7.716867">
+        <ele>526</ele>
+      </trkpt>
+      <trkpt lat="62.557440" lon="7.717024">
+        <ele>549</ele>
+      </trkpt>
+      <trkpt lat="62.557444" lon="7.717155">
+        <ele>554</ele>
+      </trkpt>
+      <trkpt lat="62.557480" lon="7.717271">
+        <ele>558</ele>
+      </trkpt>
+      <trkpt lat="62.557534" lon="7.717232">
+        <ele>564</ele>
+      </trkpt>
+      <trkpt lat="62.557613" lon="7.717435">
+        <ele>569</ele>
+      </trkpt>
+      <trkpt lat="62.557576" lon="7.717596">
+        <ele>567</ele>
+      </trkpt>
+      <trkpt lat="62.557584" lon="7.717681">
+        <ele>562</ele>
+      </trkpt>
+      <trkpt lat="62.557738" lon="7.718991">
+        <ele>565</ele>
+      </trkpt>
+      <trkpt lat="62.557868" lon="7.719033">
+        <ele>591</ele>
+      </trkpt>
+      <trkpt lat="62.557948" lon="7.718963">
+        <ele>592</ele>
+      </trkpt>
+      <trkpt lat="62.557982" lon="7.718700">
+        <ele>592</ele>
+      </trkpt>
+      <trkpt lat="62.558120" lon="7.718535">
+        <ele>615</ele>
+      </trkpt>
+      <trkpt lat="62.558184" lon="7.717820">
+        <ele>610</ele>
+      </trkpt>
+      <trkpt lat="62.558280" lon="7.717603">
+        <ele>614</ele>
+      </trkpt>
+      <trkpt lat="62.558315" lon="7.717514">
+        <ele>615</ele>
+      </trkpt>
+      <trkpt lat="62.558422" lon="7.717435">
+        <ele>621</ele>
+      </trkpt>
+      <trkpt lat="62.558521" lon="7.717302">
+        <ele>626</ele>
+      </trkpt>
+      <trkpt lat="62.558547" lon="7.717189">
+        <ele>628</ele>
+      </trkpt>
+      <trkpt lat="62.558575" lon="7.717140">
+        <ele>630</ele>
+      </trkpt>
+      <trkpt lat="62.558620" lon="7.717124">
+        <ele>632</ele>
+      </trkpt>
+      <trkpt lat="62.558710" lon="7.717129">
+        <ele>636</ele>
+      </trkpt>
+      <trkpt lat="62.558781" lon="7.717181">
+        <ele>639</ele>
+      </trkpt>
+      <trkpt lat="62.558845" lon="7.717162">
+        <ele>640</ele>
+      </trkpt>
+      <trkpt lat="62.558906" lon="7.717092">
+        <ele>641</ele>
+      </trkpt>
+      <trkpt lat="62.558974" lon="7.716957">
+        <ele>640</ele>
+      </trkpt>
+      <trkpt lat="62.559138" lon="7.716712">
+        <ele>641</ele>
+      </trkpt>
+      <trkpt lat="62.559275" lon="7.716523">
+        <ele>649</ele>
+      </trkpt>
+      <trkpt lat="62.559397" lon="7.716435">
+        <ele>656</ele>
+      </trkpt>
+      <trkpt lat="62.559472" lon="7.716473">
+        <ele>661</ele>
+      </trkpt>
+      <trkpt lat="62.559537" lon="7.716464">
+        <ele>663</ele>
+      </trkpt>
+      <trkpt lat="62.559621" lon="7.716514">
+        <ele>668</ele>
+      </trkpt>
+      <trkpt lat="62.559863" lon="7.716335">
+        <ele>675</ele>
+      </trkpt>
+      <trkpt lat="62.559911" lon="7.716308">
+        <ele>676</ele>
+      </trkpt>
+      <trkpt lat="62.560014" lon="7.716296">
+        <ele>681</ele>
+      </trkpt>
+      <trkpt lat="62.560103" lon="7.716204">
+        <ele>684</ele>
+      </trkpt>
+      <trkpt lat="62.560235" lon="7.716164">
+        <ele>686</ele>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>
