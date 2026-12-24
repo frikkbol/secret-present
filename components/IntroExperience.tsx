@@ -51,7 +51,11 @@ export function IntroExperience({ onContinue }: IntroExperienceProps) {
           {/* Masked Headline Reveal */}
           <div className="overflow-hidden pb-1">
             <motion.h1
-              initial={prefersReducedMotion ? { opacity: 0 } : { y: "100%", opacity: 0 }}
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { y: "100%", opacity: 0 }
+              }
               animate={{ y: 0, opacity: 1 }}
               transition={{
                 duration: d(0.55),
@@ -66,7 +70,9 @@ export function IntroExperience({ onContinue }: IntroExperienceProps) {
 
           {/* Lead Sentence */}
           <motion.p
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+            initial={
+              prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }
+            }
             animate={{ opacity: 1, y: 0 }}
             transition={{
               duration: d(0.5),
@@ -81,7 +87,9 @@ export function IntroExperience({ onContinue }: IntroExperienceProps) {
 
           {/* Expanding Hairline Divider */}
           <motion.div
-            initial={prefersReducedMotion ? { opacity: 0 } : { scaleX: 0, opacity: 0 }}
+            initial={
+              prefersReducedMotion ? { opacity: 0 } : { scaleX: 0, opacity: 0 }
+            }
             animate={{ scaleX: 1, opacity: 1 }}
             transition={{
               duration: d(0.55),
@@ -93,7 +101,9 @@ export function IntroExperience({ onContinue }: IntroExperienceProps) {
 
           {/* Letter Copy */}
           <motion.div
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+            initial={
+              prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }
+            }
             animate={{ opacity: 1, y: 0 }}
             transition={{
               duration: d(0.55),
@@ -111,13 +121,14 @@ export function IntroExperience({ onContinue }: IntroExperienceProps) {
             </p>
             <p>
               Ingen av turene trenger å ta lengre enn en dag, så vi trenger i
-              teorien ikke å overnatte.
+              teorien ikke å overnatte. Hvis det blir langt å kjøre kan vi i
+              verste fall overnatte i campingbilen eller på et billig hotell før
+              eller etter vi har gått turen.
             </p>
             <p>
               Jeg kan stille med det meste vi trenger, inkludert tursekk,
-              primus, godt humør, transport med bil, sterk
-              gjennomføringsvilje, og alt imellom. Du må ha dine egne tursko og
-              passende turklær.
+              primus, godt humør, transport med bil, sterk gjennomføringsvilje,
+              og alt imellom. Du må ha dine egne tursko og passende turklær.
             </p>
             <p>
               Dette er bare forslag til (utfordrende) turer, men disse må man
@@ -153,7 +164,9 @@ export function IntroExperience({ onContinue }: IntroExperienceProps) {
             <motion.button
               type="button"
               onClick={onContinue}
-              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+              initial={
+                prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }
+              }
               animate={{ opacity: 1, y: 0 }}
               transition={{
                 duration: d(0.45),

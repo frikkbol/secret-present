@@ -84,11 +84,11 @@ export const TRIPS: TripOption[] = [
     gpxPath: "/gpx/preikestolen.gpx",
     heroImage: utImg("trips/epys9cordqzfqxb0z0de", 1200),
     tagline:
-      "Magisk kveldslys og færre folk på Norges mest ikoniske fjellplatå.",
+      "Fint kveldslys og færre folk på den mest populære fjellturen i Norge.",
     description:
-      "En klassiker som blir helt spesiell når vi går tur/retur én sommerkveld. Stien fra Preikestolen Fjellstue byr på sherpatrapper, fjellvann og storslått utsikt – før selve platået åpner seg 604 meter loddrett over Lysefjorden.",
+      "Anbefalt å gå tur/retur på én sommerkveld. Stien fra Preikestolen Fjellstue byr på sherpatrapper, fjellvann og storslått utsikt før selve platået åpner seg 604 meter loddrett over Lysefjorden.",
     specialTip:
-      "Kveldstur-idé: Start utpå ettermiddagen, nyt gyllent kveldslys på platået nesten alene, og gå ned i skumringen (jeg tar med hodelykter!).",
+      "Starte utpå ettermiddagen, nyte fint kveldslys på platået nesten alene, og gå ned i skumringen (jeg tar med hodelykter!).",
     distanceKm: 8.2,
     distanceNote: "Tur/retur",
     durationText: "2,5–4 t",
@@ -122,8 +122,7 @@ export const TRIPS: TripOption[] = [
         id: "preik-2",
         url: utImg("trips/vwwatj0jk48dfzixnlsj", 1200),
         thumbUrl: utImg("trips/vwwatj0jk48dfzixnlsj", 420),
-        caption:
-          "På vei ut mot kanten – kveldstur gir roligere stemning enn midt på dagen.",
+        caption: "På vei ut mot kanten.",
         locationLabel: "Platåkanten",
         photographer: "Kjell Helle-Olsen",
         routeProgress: 0.56,
@@ -133,7 +132,7 @@ export const TRIPS: TripOption[] = [
         id: "preik-3",
         url: utImg("trips/i4glo7ppmvy14nlojopj", 1200),
         thumbUrl: utImg("trips/i4glo7ppmvy14nlojopj", 420),
-        caption: "604 meter loddrett over Lysefjorden – et vilt sug i magen.",
+        caption: "604 meter loddrett over Lysefjorden.",
         locationLabel: "Over Lysefjorden",
         photographer: "Odd Inge Worsøe",
         routeProgress: 0.8,
@@ -143,7 +142,7 @@ export const TRIPS: TripOption[] = [
         id: "preik-4",
         url: utImg("trips/epys9cordqzfqxb0z0de", 1200),
         thumbUrl: utImg("trips/epys9cordqzfqxb0z0de", 420),
-        caption: "Selve Preikestolen – premien på toppen av turen!",
+        caption: "Selve Preikestolen. Høydepunktet med turen!",
         locationLabel: "Preikestolen (604 moh.)",
         photographer: "Odd-Inge Worsøe",
         routeProgress: 0.98,
@@ -162,9 +161,9 @@ export const TRIPS: TripOption[] = [
     tagline:
       "En av verdens vakreste fjellturer med Trollveggen og Romsdalshorn som kulisse.",
     description:
-      "En skikkelig drømmetur fra A til B! Vi tar bussen fra Åndalsnes opp til Vengedalen og går høyt langs eggen over Halsaskaret og Mjølvafjellet, med panoramautsikt mot Romsdalshorn, Trollveggen og fjorden langt der nede.",
+      "En skikkelig fin tur fra A til B. Vi tar bussen fra Åndalsnes opp til Vengedalen og går høyt langs eggen over Halsaskaret og Mjølvafjellet, med panoramautsikt mot Romsdalshorn, Trollveggen og fjorden langt under oss.",
     specialTip:
-      "Logistikk: Vi parkerer i Åndalsnes sentrum og tar Romsdalseggenbussen opp til start – så ender vi rett nede i byen etterpå!",
+      "Logistikk: Vi parkerer i Åndalsnes sentrum og tar Romsdalseggenbussen opp til start, så ender vi rett nede i byen etterpå!",
     distanceKm: 10.8,
     distanceNote: "Fra A til B",
     durationText: "5–8 t",
@@ -188,8 +187,7 @@ export const TRIPS: TripOption[] = [
         id: "roms-1",
         url: utImg("trips/z8c6nhwlcfu1c9yqmm6x", 1200),
         thumbUrl: utImg("trips/z8c6nhwlcfu1c9yqmm6x", 420),
-        caption:
-          "Romsdalseggen åpner seg – fjell, dal og fjord på alle kanter.",
+        caption: "Romsdalseggen åpner seg. Fjell, dal og fjord på alle kanter.",
         locationLabel: "Opp fra Vengedalen",
         photographer: "Line H. Braute",
         routeProgress: 0.18,
@@ -248,7 +246,7 @@ export const TRIPS: TripOption[] = [
     gpxPath: "/gpx/kjerag.gpx",
     heroImage: utImg("trips/qltxnqqsnegfkv7yjazo", 1200),
     tagline:
-      "Rå granitt, kjettinger i bratte partier og verdens villeste fotostopp.",
+      "En spenstig tur med store høydefall langsmed stien. Kanskje ikke så bra egna for de med høydeskrekk.",
     description:
       "Fra Øygardstøl går turen over 3 markante fjellrygger og blankskurte granittsva med faste kjettinger i de bratteste partiene. Belønningen er utsikten fra Nesatindene og selveste Kjeragbolten – fastkilt 1000 meter over Lysefjorden.",
     specialTip:
@@ -323,11 +321,11 @@ export const TRIPS: TripOption[] = [
     utUrl: "https://ut.no/turforslag/115067",
     gpxPath: "/gpx/gaustatoppen.gpx",
     heroImage: utImg("trips/tb6ncr2ssxkyd1bf3t8r", 1200),
-    tagline: "Kortest kjøretur fra Revetal – og utsikt over 1/6 av hele Norge.",
+    tagline: "Kortest kjøretur fra Revetal, og utsikt over 1/6 av hele Norge.",
     description:
       "Av mange kalt Norges vakreste fjell. Fra Stavsro (1172 moh.) slynger den tydelige steinstien seg jevnt oppover mot Gaustatoppen Turisthytte på 1883 moh., der ferske vafler og panoramautsikt over Sør-Norge venter.",
     specialTip:
-      "Nær og fleksibel: Bare knappe 3 timer fra Revetal – enkelt å ta som en solid dagstur.",
+      "Nær og fleksibel: 3 timer fra Revetal, enkelt å ta som en solid dagstur.",
     distanceKm: 9.3,
     distanceNote: "Tur/retur",
     durationText: "4–5 t",
